@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bloom — Women's Wellness Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --rose: #f4a7b9; --rose-light: #fde8ee; --rose-dark: #e07a96;
+    --lavender: #c9b8e8; --lavender-light: #f0ebfa;
+    --sage: #a8c5a0; --sage-light: #eaf4e8;
+    --cream: #fdf8f5; --text: #3d2c35; --text-muted: #9b7e8a;
+    --white: #ffffff; --shadow: 0 4px 24px rgba(61,44,53,0.08); --radius: 16px;
+  }
+  body { font-family: "DM Sans", sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+  h1,h2,h3 { font-family: "Playfair Display", serif; }
+  button { cursor: pointer; font-family: "DM Sans", sans-serif; }
+
+  /* HEADER */
+  .header { background: var(--white); padding: 0 2rem; height: 64px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 12px rgba(61,44,53,0.07); position: sticky; top: 0; z-index: 10; }
+  .logo { font-family: "Playfair Display", serif; font-size: 1.4rem; color: var(--rose-dark); }
+  .nav { display: flex; gap: 0.5rem; }
+  .nav-btn { text-decoration: none; color: var(--text-muted); font-size: 0.9rem; font-weight: 500; padding: 0.4rem 1rem; border-radius: 20px; border: none; background: transparent; transition: all 0.2s; }
+  .nav-btn:hover, .nav-btn.active { background: var(--rose-light); color: var(--rose-dark); }
+
+  /* MAIN */
+  .main { max-width: 900px; margin: 0 auto; padding: 2rem; }
+  .page { display: none; flex-direction: column; gap: 1.5rem; }
+  .page.active { display: flex; }
+
+  /* CARDS */
+  .card { background: var(--white); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); }
+  .page-title { font-size: 2rem; color: var(--text); }
+  .page-sub { color: var(--text-muted); font-size: 0.95rem; margin-top: 0.25rem; }
+
+  /* QUOTE */
+  .quote-card { background: linear-gradient(135deg, var(--lavender-light), var(--rose-light)); border-radius: var(--radius); padding: 1.25rem 1.5rem; display: flex; gap: 0.75rem; font-style: italic; font-size: 0.95rem; line-height: 1.6; }
+
+  /* SUMMARY GRID */
+  .summary-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; }
+  .summary-card { background: var(--cream); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; text-align: center; }
+  .card-icon { font-size: 1.4rem; }
+  .card-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .card-value { font-size: 1rem; font-weight: 600; }
+
+  /* WEEK STRIP */
+  .days-row { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 1rem; }
+  .day-dot { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; flex: 1; }
+  .day-emoji { font-size: 1.4rem; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--cream); }
+  .day-dot.filled .day-emoji { background: var(--rose-light); }
+  .day-name { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; }
+
+  /* BUTTONS */
+  .btn-primary { background: var(--rose-dark); color: white; border: none; padding: 0.7rem 1.8rem; border-radius: 24px; font-size: 0.95rem; font-weight: 500; transition: background 0.2s; }
+  .btn-primary:hover { background: #c96882; }
+  .btn-secondary { background: transparent; color: var(--rose-dark); border: 1.5px solid var(--rose); padding: 0.6rem 1.5rem; border-radius: 24px; font-size: 0.9rem; font-weight: 500; transition: all 0.2s; }
+  .btn-secondary:hover { background: var(--rose-light); }
+
+  /* FORM */
+  .field-group { display: flex; flex-direction: column; gap: 0.75rem; }
+  .field-group label { font-weight: 500; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+  .value-badge { background: var(--rose-light); color: var(--rose-dark); font-size: 0.8rem; padding: 0.15rem 0.6rem; border-radius: 12px; font-weight: 600; }
+  .mood-row { display: flex; gap: 0.75rem; }
+  .mood-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.75rem 0.5rem; border: 2px solid transparent; border-radius: 12px; background: var(--cream); transition: all 0.2s; }
+  .mood-btn:hover, .mood-btn.selected { border-color: var(--rose-dark); background: var(--rose-light); }
+  .mood-emoji { font-size: 1.6rem; }
+  .mood-label { font-size: 0.75rem; color: var(--text-muted); }
+  .slider { -webkit-appearance: none; width: 100%; height: 6px; border-radius: 3px; outline: none; cursor: pointer; }
+  .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: white; border: 2.5px solid var(--rose-dark); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+  .rose-slider { background: linear-gradient(to right, var(--rose-light), var(--rose-dark)); }
+  .blue-slider { background: linear-gradient(to right, #dbeafe, #60a5fa); }
+  .lavender-slider { background: linear-gradient(to right, var(--lavender-light), var(--lavender)); }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); }
+  .cycle-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.75rem; }
+  .cycle-btn { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.75rem; border: 2px solid transparent; border-radius: 12px; background: var(--cream); font-size: 0.85rem; font-weight: 500; transition: all 0.2s; text-align: center; }
+  .cycle-btn:hover, .cycle-btn.selected { border-color: var(--lavender); background: var(--lavender-light); }
+  .cycle-desc { font-size: 0.72rem; color: var(--text-muted); font-weight: 400; }
+  .notes-input { width: 100%; border: 1.5px solid #e8dde2; border-radius: 10px; padding: 0.75rem 1rem; font-family: "DM Sans", sans-serif; font-size: 0.9rem; color: var(--text); background: var(--cream); resize: vertical; outline: none; }
+  .notes-input:focus { border-color: var(--rose); }
+  .saved-banner { background: var(--sage-light); color: #3a6b35; border-radius: 10px; padding: 0.75rem 1.25rem; font-size: 0.9rem; font-weight: 500; }
+
+  /* INSIGHTS */
+  .avg-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; }
+  .avg-card { border-radius: var(--radius); padding: 1.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; text-align: center; }
+  .avg-card.rose { background: var(--rose-light); } .avg-card.lavender { background: var(--lavender-light); }
+  .avg-card.blue { background: #dbeafe; } .avg-card.sage { background: var(--sage-light); }
+  .avg-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .avg-value { font-size: 1rem; font-weight: 600; }
+  .tip-card { background: var(--white); border-radius: 12px; padding: 1rem 1.25rem; box-shadow: var(--shadow); display: flex; align-items: flex-start; gap: 0.75rem; font-size: 0.9rem; line-height: 1.6; }
+  .tips-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); font-size: 1rem; }
+  .empty-state span { font-size: 2.5rem; display: block; margin-top: 1rem; }
+  .checkin-prompt { text-align: center; padding: 2rem; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+
+  @media (max-width: 600px) {
+    .summary-grid, .avg-grid { grid-template-columns: repeat(2,1fr); }
+    .cycle-grid { grid-template-columns: repeat(2,1fr); }
+    .mood-row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🌸 Bloom</div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="showPage('log')">Daily Log</button>
+    <button class="nav-btn" onclick="showPage('insights')">Insights</button>
+  </nav>
+</div>
+
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div>
+      <h1 class="page-title">Good day 🌷</h1>
+      <p class="page-sub" id="today-date"></p>
+    </div>
+    <div class="quote-card"><span>✨</span><p id="quote-text"><em>Loading...</em></p></div>
+    <div id="dashboard-content"></div>
+    <div class="card">
+      <h2 style="font-size:1.2rem;margin-bottom:1rem;">This Week</h2>
+      <div class="days-row" id="week-strip"></div>
+    </div>
+  </div>
+
+  <!-- DAILY LOG -->
+  <div id="page-log" class="page">
+    <div>
+      <h1 class="page-title">Daily Check-in</h1>
+      <p class="page-sub" id="log-date"></p>
+    </div>
+    <div id="saved-banner" class="saved-banner" style="display:none;">✅ Saved!</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:2rem;">
+
+      <div class="field-group">
+        <label>How are you feeling today?</label>
+        <div class="mood-row" id="mood-row"></div>
+      </div>
+
+      <div class="field-group">
+        <label>Energy level <span class="value-badge" id="energy-val">3/5</span></label>
+        <input type="range" min="1" max="5" step="1" value="3" class="slider rose-slider" id="energy-slider" oninput="document.getElementById('energy-val').textContent=this.value+'/5'" />
+        <div class="slider-labels"><span>Drained</span><span>Energized</span></div>
+      </div>
+
+      <div class="field-group">
+        <label>Water intake <span class="value-badge" id="water-val">6 glasses</span></label>
+        <input type="range" min="0" max="12" step="1" value="6" class="slider blue-slider" id="water-slider" oninput="document.getElementById('water-val').textContent=this.value+' glasses'" />
+        <div class="slider-labels"><span>0</span><span>12 glasses</span></div>
+      </div>
+
+      <div class="field-group">
+        <label>Hours of sleep <span class="value-badge" id="sleep-val">7 hrs</span></label>
+        <input type="range" min="0" max="12" step="0.5" value="7" class="slider lavender-slider" id="sleep-slider" oninput="document.getElementById('sleep-val').textContent=this.value+' hrs'" />
+        <div class="slider-labels"><span>0</span><span>12 hrs</span></div>
+      </div>
+
+      <div class="field-group">
+        <label>Cycle phase</label>
+        <div class="cycle-grid" id="cycle-grid"></div>
+      </div>
+
+      <div class="field-group">
+        <label>Notes <span style="color:var(--text-muted);font-size:0.85rem;font-weight:400;">(optional)</span></label>
+        <textarea id="notes-input" class="notes-input" rows="3" placeholder="Anything on your mind today..."></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="saveLog()" style="align-self:flex-start;">Save today's log 🌸</button>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div id="page-insights" class="page">
+    <div>
+      <h1 class="page-title">Insights</h1>
+      <p class="page-sub">Based on your last 14 days</p>
+    </div>
+    <div id="insights-content"></div>
+  </div>
+
+</div>
+
+<script>
+const MOODS = [{v:1,e:"😔",l:"Low"},{v:2,e:"😕",l:"Meh"},{v:3,e:"😐",l:"Okay"},{v:4,e:"🙂",l:"Good"},{v:5,e:"😊",l:"Great"}];
+const CYCLES = [{v:"menstrual",l:"🔴 Menstrual",d:"Days 1–5"},{v:"follicular",l:"🌱 Follicular",d:"Days 6–13"},{v:"ovulation",l:"🌸 Ovulation",d:"Day 14"},{v:"luteal",l:"🍂 Luteal",d:"Days 15–28"},{v:"unsure",l:"❓ Not sure",d:""}];
+const QUOTES = ["Your body hears everything your mind says. Stay kind.","Self-care is not selfish. You cannot pour from an empty cup.","Small steps every day lead to big changes.","Rest is productive. Honor your body's needs.","You are doing better than you think.","Nourish your body, calm your mind, feed your soul.","Progress, not perfection.","Every day is a fresh start."];
+
+let selectedMood = 3, selectedCycle = "unsure";
+let moodChart = null, sleepChart = null;
+
+// Storage
+function getLogs() { try { return JSON.parse(localStorage.getItem("bloom_logs")) || []; } catch { return []; } }
+function getToday() { return new Date().toISOString().split("T")[0]; }
+function getTodayLog() { return getLogs().find(l => l.date === getToday()) || null; }
+function saveLogData(entry) {
+  const logs = getLogs(), today = getToday();
+  const i = logs.findIndex(l => l.date === today);
+  if (i >= 0) logs[i] = {...entry, date: today}; else logs.push({...entry, date: today});
+  localStorage.setItem("bloom_logs", JSON.stringify(logs));
+}
+function getLastNDays(n) {
+  const logs = getLogs(), result = [];
+  for (let i = n-1; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const date = d.toISOString().split("T")[0];
+    const log = logs.find(l => l.date === date);
+    result.push(log ? {...log, date} : {date, empty: true});
+  }
+  return result;
+}
+
+// Navigation
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("page-"+name).classList.add("active");
+  event.target.classList.add("active");
+  if (name === "dashboard") renderDashboard();
+  if (name === "log") renderLog();
+  if (name === "insights") renderInsights();
+}
+
+// Dashboard
+function renderDashboard() {
+  const today = new Date();
+  document.getElementById("today-date").textContent = today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+  document.getElementById("quote-text").textContent = '"' + QUOTES[Math.floor(Math.random()*QUOTES.length)] + '"';
+  const log = getTodayLog();
+  const content = document.getElementById("dashboard-content");
+  if (!log) {
+    content.innerHTML = `<div class="card checkin-prompt"><p>You haven't logged today yet.</p><button class="btn-primary" onclick="document.querySelectorAll('.nav-btn')[1].click()">Start today's check-in</button></div>`;
+  } else {
+    const m = MOODS[log.mood-1];
+    content.innerHTML = `<div class="card"><h2 style="font-size:1.2rem;margin-bottom:1rem;">Today's Summary</h2>
+      <div class="summary-grid">
+        <div class="summary-card"><span class="card-icon">😊</span><span class="card-label">Mood</span><span class="card-value">${m.e} ${m.l}</span></div>
+        <div class="summary-card"><span class="card-icon">⚡</span><span class="card-label">Energy</span><span class="card-value">${log.energy}/5</span></div>
+        <div class="summary-card"><span class="card-icon">💧</span><span class="card-label">Water</span><span class="card-value">${log.water} glasses</span></div>
+        <div class="summary-card"><span class="card-icon">🌙</span><span class="card-label">Sleep</span><span class="card-value">${log.sleep} hrs</span></div>
+      </div>
+      <button class="btn-secondary" style="margin-top:1rem;" onclick="document.querySelectorAll('.nav-btn')[1].click()">Edit today's log</button>
+    </div>`;
+  }
+  // Week strip
+  const week = getLastNDays(7);
+  document.getElementById("week-strip").innerHTML = week.map(l => {
+    const d = new Date(l.date+"T00:00:00");
+    const day = d.toLocaleDateString("en-US",{weekday:"short"});
+    return `<div class="day-dot ${l.empty?'':'filled'}">
+      <span class="day-emoji">${l.empty ? "·" : MOODS[l.mood-1].e}</span>
+      <span class="day-name">${day}</span>
+    </div>`;
+  }).join("");
+}
+
+// Log
+function renderLog() {
+  document.getElementById("log-date").textContent = new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+  const log = getTodayLog();
+  if (log) {
+    selectedMood = log.mood; selectedCycle = log.cycle;
+    document.getElementById("energy-slider").value = log.energy;
+    document.getElementById("energy-val").textContent = log.energy+"/5";
+    document.getElementById("water-slider").value = log.water;
+    document.getElementById("water-val").textContent = log.water+" glasses";
+    document.getElementById("sleep-slider").value = log.sleep;
+    document.getElementById("sleep-val").textContent = log.sleep+" hrs";
+    document.getElementById("notes-input").value = log.notes || "";
+  }
+  // Mood buttons
+  document.getElementById("mood-row").innerHTML = MOODS.map(m =>
+    `<button class="mood-btn ${selectedMood===m.v?'selected':''}" onclick="selectMood(${m.v})">
+      <span class="mood-emoji">${m.e}</span><span class="mood-label">${m.l}</span>
+    </button>`).join("");
+  // Cycle buttons
+  document.getElementById("cycle-grid").innerHTML = CYCLES.map(c =>
+    `<button class="cycle-btn ${selectedCycle===c.v?'selected':''}" onclick="selectCycle('${c.v}')">
+      <span>${c.l}</span>${c.d?`<span class="cycle-desc">${c.d}</span>`:""}
+    </button>`).join("");
+}
+
+function selectMood(v) {
+  selectedMood = v;
+  document.querySelectorAll(".mood-btn").forEach((b,i) => b.classList.toggle("selected", i===v-1));
+}
+function selectCycle(v) {
+  selectedCycle = v;
+  document.querySelectorAll(".cycle-btn").forEach(b => b.classList.toggle("selected", b.textContent.trim().startsWith(CYCLES.find(c=>c.v===v).l.split(" ")[0])));
+}
+function saveLog() {
+  saveLogData({
+    mood: selectedMood, cycle: selectedCycle,
+    energy: parseFloat(document.getElementById("energy-slider").value),
+    water: parseFloat(document.getElementById("water-slider").value),
+    sleep: parseFloat(document.getElementById("sleep-slider").value),
+    notes: document.getElementById("notes-input").value
+  });
+  const banner = document.getElementById("saved-banner");
+  banner.style.display = "block";
+  setTimeout(() => { banner.style.display = "none"; }, 2000);
+}
+
+// Insights
+function renderInsights() {
+  const logs = getLastNDays(14).filter(l => !l.empty);
+  const all = getLastNDays(14);
+  const el = document.getElementById("insights-content");
+  if (logs.length === 0) {
+    el.innerHTML = `<div class="card empty-state"><p>Start logging daily to see your patterns here.</p><span>🌱</span></div>`;
+    return;
+  }
+  const avg = key => logs.length ? (logs.reduce((s,l)=>s+(l[key]||0),0)/logs.length).toFixed(1) : 0;
+  const aM=parseFloat(avg("mood")), aE=parseFloat(avg("energy")), aW=parseFloat(avg("water")), aS=parseFloat(avg("sleep"));
+  const moodE = MOODS[Math.round(aM)-1]?.e || "😐";
+
+  // Tips
+  const tips = [];
+  if (aS < 6) tips.push({i:"🌙",t:"You've been averaging less than 6 hours of sleep. Try winding down 30 minutes earlier."});
+  if (aS >= 7.5) tips.push({i:"🌙",t:"Great sleep habits! Consistent rest is one of the best things for your wellbeing."});
+  if (aW < 5) tips.push({i:"💧",t:"Your water intake has been low. Staying hydrated can boost energy and mood."});
+  if (aW >= 8) tips.push({i:"💧",t:"You're staying well hydrated — that's doing wonders for your body."});
+  if (aM <= 2.5) tips.push({i:"💛",t:"Your mood has been on the lower side lately. Be gentle with yourself."});
+  if (aM >= 4) tips.push({i:"🌸",t:"Your mood has been consistently positive. Keep nurturing what's working."});
+  if (aE <= 2) tips.push({i:"⚡",t:"Energy levels have been low. Rest, nutrition, and movement can help."});
+
+  el.innerHTML = `
+    <div class="avg-grid">
+      <div class="avg-card rose"><span style="font-size:1.4rem">😊</span><span class="avg-label">Avg Mood</span><span class="avg-value">${moodE} ${aM}</span></div>
+      <div class="avg-card lavender"><span style="font-size:1.4rem">⚡</span><span class="avg-label">Avg Energy</span><span class="avg-value">${aE}/5</span></div>
+      <div class="avg-card blue"><span style="font-size:1.4rem">💧</span><span class="avg-label">Avg Water</span><span class="avg-value">${aW} glasses</span></div>
+      <div class="avg-card sage"><span style="font-size:1.4rem">🌙</span><span class="avg-label">Avg Sleep</span><span class="avg-value">${aS} hrs</span></div>
+    </div>
+    <div class="card"><h2 style="font-size:1.1rem;margin-bottom:1rem;">Mood & Energy Trend</h2><canvas id="moodChart" height="100"></canvas></div>
+    <div class="card"><h2 style="font-size:1.1rem;margin-bottom:1rem;">Sleep Hours</h2><canvas id="sleepChart" height="80"></canvas></div>
+    ${tips.length ? `<div><h2 style="font-size:1.2rem;margin-bottom:0.75rem;">Gentle Nudges</h2><div class="tips-list">${tips.map(t=>`<div class="tip-card"><span style="font-size:1.2rem;flex-shrink:0">${t.i}</span><p>${t.t}</p></div>`).join("")}</div></div>` : ""}
+  `;
+
+  const labels = all.map(l => { const d=new Date(l.date+"T00:00:00"); return d.toLocaleDateString("en-US",{month:"short",day:"numeric"}); });
+  const moodData = all.map(l => l.empty ? null : l.mood);
+  const energyData = all.map(l => l.empty ? null : l.energy);
+  const sleepData = all.map(l => l.empty ? null : l.sleep);
+
+  const chartOpts = { responsive: true, plugins: { legend: { labels: { font: { family: "DM Sans" } } } }, scales: { x: { grid: { color: "#f0e8ec" }, ticks: { font: { family: "DM Sans", size: 11 } } }, y: { grid: { color: "#f0e8ec" }, ticks: { font: { family: "DM Sans", size: 11 } } } } };
+
+  if (moodChart) moodChart.destroy();
+  moodChart = new Chart(document.getElementById("moodChart"), { type:"line", data: { labels, datasets: [
+    { label:"Mood", data:moodData, borderColor:"#e07a96", backgroundColor:"rgba(224,122,150,0.1)", borderWidth:2.5, pointRadius:4, spanGaps:true, tension:0.3 },
+    { label:"Energy", data:energyData, borderColor:"#c9b8e8", backgroundColor:"rgba(201,184,232,0.1)", borderWidth:2.5, pointRadius:4, spanGaps:true, tension:0.3 }
+  ]}, options: {...chartOpts, scales: {...chartOpts.scales, y: {...chartOpts.scales.y, min:1, max:5}}} });
+
+  if (sleepChart) sleepChart.destroy();
+  sleepChart = new Chart(document.getElementById("sleepChart"), { type:"line", data: { labels, datasets: [
+    { label:"Sleep (hrs)", data:sleepData, borderColor:"#a8c5a0", backgroundColor:"rgba(168,197,160,0.1)", borderWidth:2.5, pointRadius:4, spanGaps:true, tension:0.3 }
+  ]}, options: {...chartOpts, scales: {...chartOpts.scales, y: {...chartOpts.scales.y, min:0, max:12}}} });
+}
+
+// Init
+window.onload = () => {
+  renderDashboard();
+  renderLog();
+};
+</script>
+</body>
+</html>
